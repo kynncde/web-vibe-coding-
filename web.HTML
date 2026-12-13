@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JagaAir - Bersama Jaga Lingkungan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet CSS untuk Peta Interaktif -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+  <style>
+    :root {
+      --bg-outer: #f0f2f0;
+      --bg-app: #fafbfa;
+      --bg-white: #ffffff;
+      --primary: #276359;
+      --primary-hover: #1e4f47;
+      --primary-light: #e8f1ef;
+      --text-main: #182321;
+      --text-muted: #5c6b68;
+      --border-light: #dce3e1;
+      --radius-card: 12px;
+      --radius-btn: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--bg-app);
+      min-height: 100vh;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header Navbar */
+    .navbar {
+      background-color: var(--bg-white);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #eef2f0;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .brand svg {
+      width: 22px;
+      height: 22px;
+      stroke: var(--primary);
+    }
+
+    .menu-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Drawer Menu */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      z-index: 2000;
+      display: none;
+    }
+    .drawer-overlay.open {
+      display: block;
+    }
+    .drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 260px;
+      height: 100%;
+      background: var(--bg-white);
+      padding: 24px 20px;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .drawer-link {
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .drawer-link:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* Screen Management */
+    .screen {
+      display: none;
+      padding: 20px;
+      flex: 1;
+      animation: fadeIn 0.2s ease;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    h2 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-btn);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background-color: var(--bg-white);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-outline:hover {
+      background-color: var(--primary-light);
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      padding: 10px;
+      margin-top: 6px;
+    }
+
+    /* Inputs */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-btn);
+      background-color: var(--bg-white);
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+    .btn-search {
+      padding: 0 14px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    textarea.form-control {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+    }
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Map Container */
+    .map-wrapper {
+      position: relative;
+      height: 195px;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      margin-bottom: 14px;
+      z-index: 1;
+    }
+    .real-map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    .map-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-main);
+      z-index: 500;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    /* Custom Pin Leaflet */
+    .custom-pin-icon {
+      background: var(--primary);
+      width: 28px;
+      height: 28px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .tab {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .tab.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-mint {
+      background: var(--primary-light);
+      border: 1px solid #cde0dc;
+      border-radius: var(--radius-card);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .badge-status {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .link-action {
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    /* Menu List Card */
+    .menu-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-card);
+      padding: 6px 16px;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .menu-item:hover {
+      color: var(--primary);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-item {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .step-bar {
+      height: 3px;
+      background: var(--border-light);
+      border-radius: 2px;
+      margin-bottom: 6px;
+    }
+    .step-item.done .step-bar,
+    .step-item.active .step-bar {
+      background: var(--primary);
+    }
+    .step-item.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Radio Cards */
+    .radio-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .radio-card.selected {
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+    }
+    .radio-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--primary);
+      margin-top: 2px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .radio-card.selected .radio-circle::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .radio-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .radio-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Upload Box */
+    .upload-box {
+      border: 1px solid var(--border-light);
+      background: #f4f8f7;
+      border-radius: var(--radius-card);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .upload-icon {
+      font-size: 24px;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    /* Timeline */
+    .timeline-item {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 16px;
+    }
+    .timeline-item:last-child {
+      margin-bottom: 0;
+    }
+    .timeline-dot {
+      position: absolute;
+      left: 0;
+      top: 5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .timeline-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+    .timeline-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .calc-big {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 6px 0;
+    }
+
+    .quiz-progress {
+      height: 3px;
+      background: var(--border-light);
+      border-radius: 2px;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .quiz-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 33.3%;
+      transition: width 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="brand" onclick="navigateTo('beranda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+      </svg>
+      <span>JagaAir</span>
+    </div>
+    <button class="menu-btn" onclick="toggleDrawer()" aria-label="Menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#182321" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Navigation Drawer -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()">
+    <div class="drawer" onclick="event.stopPropagation()">
+      <div class="drawer-title">Navigasi Halaman</div>
+      <button class="drawer-link" onclick="navigateTo('beranda'); toggleDrawer()">1. Beranda</button>
+      <button class="drawer-link" onclick="navigateTo('lapor-1'); toggleDrawer()">2. Lapor - 1 Lokasi</button>
+      <button class="drawer-link" onclick="navigateTo('lapor-2'); toggleDrawer()">3. Lapor - 2 Masalah</button>
+      <button class="drawer-link" onclick="navigateTo('lapor-3'); toggleDrawer()">4. Lapor - 3 Foto</button>
+      <button class="drawer-link" onclick="navigateTo('detail-laporan'); toggleDrawer()">5. Detail Laporan</button>
+      <button class="drawer-link" onclick="navigateTo('kalkulator'); toggleDrawer()">6. Kalkulator Air</button>
+      <button class="drawer-link" onclick="navigateTo('cek-kondisi'); toggleDrawer()">7. Cek Kondisi Air</button>
+      <button class="drawer-link" onclick="navigateTo('kuis'); toggleDrawer()">8. Kuis Air Bersih</button>
+      <button class="drawer-link" onclick="navigateTo('keadaan-antarmuka'); toggleDrawer()">9. Keadaan Antarmuka</button>
+    </div>
+  </div>
+
+  <!-- 1. BERANDA -->
+  <section id="beranda" class="screen active">
+    <div class="eyebrow">BERSAMA JAGA LINGKUNGAN</div>
+    <h1>Air bersih dimulai dari sekitar kita</h1>
+    <p class="subtitle">Lihat laporan di sekitar Anda atau beri tahu kami jika ada masalah air dan sanitasi.</p>
+
+    <button class="btn btn-primary" style="margin-bottom: 24px;" onclick="navigateTo('lapor-1')">
+      + Buat laporan
+    </button>
+
+    <h2>Laporan di sekitar Anda</h2>
+    <div class="form-group">
+      <label class="form-label">Lokasi</label>
+      <div class="search-row">
+        <input type="text" id="homeSearchInput" class="form-control" placeholder="Cari nama jalan atau wilayah" />
+        <button class="btn-search" onclick="searchAddress('homeSearchInput', 'home')">Cari</button>
+      </div>
+    </div>
+
+    <!-- Peta Interaktif Beranda -->
+    <div class="map-wrapper">
+      <span class="map-badge" id="homeMapBadge">Mendeteksi wilayah...</span>
+      <div id="mapBeranda" class="real-map"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active">Peta</button>
+      <button class="tab" onclick="navigateTo('detail-laporan')">Daftar laporan</button>
+    </div>
+
+    <div class="card">
+      <div class="card-meta">
+        <span class="badge-status">Ditangani</span>
+        <span>2 hari lalu</span>
+      </div>
+      <div class="card-title">Got depan pos ronda RT 03 meluap sejak Senin</div>
+      <div class="card-sub" id="homeCardSub">Sekitar lokasi Anda · 350 m</div>
+      <button class="link-action" onclick="navigateTo('detail-laporan')">Lihat detail →</button>
+    </div>
+
+    <h2 style="margin-top: 24px;">Alat bantu untuk warga</h2>
+    <div class="menu-card">
+      <button class="menu-item" onclick="navigateTo('kalkulator')">Hitung pemakaian air →</button>
+      <button class="menu-item" onclick="navigateTo('cek-kondisi')">Cek kondisi air →</button>
+      <button class="menu-item" onclick="navigateTo('kuis')">Ikuti kuis air bersih →</button>
+    </div>
+  </section>
+
+  <!-- 2. LAPOR 1: LOKASI -->
+  <section id="lapor-1" class="screen">
+    <button class="back-link" onclick="navigateTo('beranda')">← Kembali ke beranda</button>
+
+    <div class="stepper">
+      <div class="step-item active">
+        <div class="step-bar"></div>
+        1 Lokasi
+      </div>
+      <div class="step-item">
+        <div class="step-bar"></div>
+        2 Masalah
+      </div>
+      <div class="step-item">
+        <div class="step-bar"></div>
+        3 Foto
+      </div>
+    </div>
+
+    <div class="eyebrow">LANGKAH 1 DARI 3</div>
+    <h1>Di mana masalahnya?</h1>
+    <p class="subtitle">Cari alamat, klik peta, atau gunakan GPS perangkat Anda.</p>
+
+    <div class="form-group">
+      <label class="form-label">Cari lokasi</label>
+      <div class="search-row">
+        <input type="text" class="form-control" id="inputLokasi" placeholder="Cari jalan, wilayah, atau patokan" />
+        <button class="btn-search" onclick="searchAddress('inputLokasi', 'lapor')">Cari</button>
+      </div>
+    </div>
+
+    <!-- Peta Interaktif Lapor -->
+    <div class="map-wrapper">
+      <span class="map-badge" id="laporMapBadge">Klik peta untuk geser pin</span>
+      <div id="mapLapor" class="real-map"></div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom: 4px;">LOKASI TERPILIH</div>
+      <div class="card-title" id="displayLokasiTitle">Dekat Pos Ronda RT 03</div>
+      <div class="card-sub" id="displayLokasiSub" style="margin-bottom: 0;">Klik "Gunakan lokasi saya" untuk GPS akurat</div>
+    </div>
+
+    <button class="btn btn-outline" id="btnGps" style="margin-bottom: 10px;" onclick="detectMyGPS()">Gunakan lokasi saya</button>
+    <button class="btn btn-primary" onclick="navigateTo('lapor-2')">Lanjut ke masalah →</button>
+  </section>
+
+  <!-- 3. LAPOR 2: MASALAH -->
+  <section id="lapor-2" class="screen">
+    <button class="back-link" onclick="navigateTo('lapor-1')">← Kembali ke lokasi</button>
+
+    <div class="stepper">
+      <div class="step-item done">
+        <div class="step-bar"></div>
+        1 Lokasi
+      </div>
+      <div class="step-item active">
+        <div class="step-bar"></div>
+        2 Masalah
+      </div>
+      <div class="step-item">
+        <div class="step-bar"></div>
+        3 Foto
+      </div>
+    </div>
+
+    <div class="eyebrow">LANGKAH 2 DARI 3</div>
+    <h1>Apa yang terjadi?</h1>
+    <p class="subtitle">Pilih jenis masalah dan ceritakan apa yang Anda lihat.</p>
+
+    <div class="form-group">
+      <label class="form-label">Jenis masalah</label>
+
+      <div class="radio-card selected" onclick="selectProblem(this, 'Saluran meluap')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Saluran tersumbat atau meluap</div>
+          <div class="radio-desc">Got, selokan, atau drainase</div>
+        </div>
+      </div>
+
+      <div class="radio-card" onclick="selectProblem(this, 'Air bersih bermasalah')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Air bersih bermasalah</div>
+          <div class="radio-desc">Air keruh, berbau, atau tidak mengalir</div>
+        </div>
+      </div>
+
+      <div class="radio-card" onclick="selectProblem(this, 'Sanitasi lainnya')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Sanitasi lainnya</div>
+          <div class="radio-desc">Toilet umum atau limbah</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ceritakan masalahnya</label>
+      <textarea class="form-control" id="deskripsiMasalah">Got depan pos ronda RT 03 meluap sejak Senin. Air menggenang hingga ke jalan.</textarea>
+      <div class="helper-text">Jangan sertakan data pribadi orang lain.</div>
+    </div>
+
+    <button class="btn btn-primary" onclick="navigateTo('lapor-3')">Lanjut ke foto →</button>
+  </section>
+
+  <!-- 4. LAPOR 3: FOTO -->
+  <section id="lapor-3" class="screen">
+    <button class="back-link" onclick="navigateTo('lapor-2')">← Kembali ke masalah</button>
+
+    <div class="stepper">
+      <div class="step-item done">
+        <div class="step-bar"></div>
+        1 Lokasi
+      </div>
+      <div class="step-item done">
+        <div class="step-bar"></div>
+        2 Masalah
+      </div>
+      <div class="step-item active">
+        <div class="step-bar"></div>
+        3 Foto
+      </div>
+    </div>
+
+    <div class="eyebrow">LANGKAH 3 DARI 3</div>
+    <h1>Tambahkan foto</h1>
+    <p class="subtitle">Foto membantu petugas memahami kondisi. Langkah ini boleh dilewati.</p>
+
+    <div class="upload-box">
+      <div class="upload-icon">+</div>
+      <div class="card-title">Tambahkan foto kondisi</div>
+      <div class="card-sub">JPG atau PNG, maksimal 5 MB. Hindari wajah dan informasi pribadi.</div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(this)" />
+      <button class="btn btn-outline" id="btnPilihFoto" onclick="document.getElementById('fileInput').click()">Pilih foto</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom: 10px;">Ringkasan laporan</div>
+      <div style="font-size: 13px; margin-bottom: 6px;">
+        <span style="color: var(--text-muted);">Lokasi ·</span> <strong id="summaryLokasi">Dekat Pos Ronda RT 03</strong>
+      </div>
+      <div style="font-size: 13px;">
+        <span style="color: var(--text-muted);">Masalah ·</span> <strong id="summaryMasalah">Saluran meluap</strong>
+      </div>
+    </div>
+
+    <p class="helper-text" style="margin-bottom: 14px;">Dengan mengirim, Anda menyetujui informasi lokasi dan isi laporan ditampilkan kepada publik.</p>
+
+    <button class="btn btn-primary" onclick="navigateTo('keadaan-antarmuka')">Kirim laporan</button>
+    <button class="btn-text" onclick="navigateTo('keadaan-antarmuka')">Lewati foto dan kirim</button>
+  </section>
+
+  <!-- 5. DETAIL LAPORAN -->
+  <section id="detail-laporan" class="screen">
+    <button class="back-link" onclick="navigateTo('beranda')">← Kembali ke peta</button>
+
+    <div style="margin-bottom: 10px;">
+      <span class="badge-status">Sedang ditangani</span>
+    </div>
+    <h1>Got depan pos ronda RT 03 meluap sejak Senin</h1>
+    <p class="subtitle" style="font-size: 12px;" id="detailSubLokasi">Dilaporkan 12 Mei 2025 · Lokasi Anda</p>
+
+    <div class="card" style="background: #f4f8f7;">
+      <div class="card-title">Kondisi di lokasi</div>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+        Air menggenang hingga ke jalan dan menyulitkan warga lewat. Saluran terlihat tersumbat sampah.
+      </p>
+    </div>
+
+    <div class="map-wrapper" style="height: 140px;">
+      <div id="mapDetail" class="real-map"></div>
+    </div>
+
+    <h2 style="margin-top: 20px;">Perkembangan laporan</h2>
+    <div class="card">
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-title">Sedang ditangani</div>
+        <div class="timeline-desc">14 Mei 2025 · Petugas menjadwalkan pemeriksaan saluran.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-title">Diverifikasi</div>
+        <div class="timeline-desc">13 Mei 2025 · Lokasi dan jenis masalah telah diperiksa.</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"></div>
+        <div class="timeline-title">Laporan diterima</div>
+        <div class="timeline-desc">12 Mei 2025 · Laporan masuk ke sistem.</div>
+      </div>
+    </div>
+
+    <button class="btn btn-outline" onclick="alert('Tautan laporan berhasil disalin!')">Bagikan laporan</button>
+  </section>
+
+  <!-- 6. KALKULATOR AIR -->
+  <section id="kalkulator" class="screen">
+    <button class="back-link" onclick="navigateTo('beranda')">← Beranda</button>
+
+    <div class="eyebrow">ALAT BANTU</div>
+    <h1>Kalkulator air</h1>
+    <p class="subtitle">Perkiraan pemakaian air rumah tangga dalam satu hari.</p>
+
+    <div class="form-group">
+      <label class="form-label">Jumlah penghuni (orang)</label>
+      <input type="number" id="calcOrang" class="form-control" value="4" min="1" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Durasi mandi per orang (menit)</label>
+      <input type="number" id="calcDurasi" class="form-control" value="8" min="1" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Frekuensi mandi per hari (kali)</label>
+      <input type="number" id="calcFrek" class="form-control" value="2" min="1" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Debit pancuran (liter / menit)</label>
+      <input type="number" id="calcDebit" class="form-control" value="9" min="1" />
+      <div class="helper-text">Periksa debit di rumah untuk perkiraan yang lebih tepat.</div>
+    </div>
+
+    <button class="btn btn-primary" style="margin-bottom: 16px;" onclick="hitungAir()">Hitung pemakaian</button>
+
+    <div class="card-mint">
+      <div class="eyebrow">PERKIRAAN AIR UNTUK MANDI</div>
+      <div class="calc-big" id="hasilLiter">576 liter / hari</div>
+      <div class="helper-text" id="hasilRumus" style="color: var(--text-main);">
+        4 orang × 8 menit × 2 kali × 9 liter. Ini perkiraan, bukan pengukuran tagihan.
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. CEK KONDISI AIR -->
+  <section id="cek-kondisi" class="screen">
+    <button class="back-link" onclick="navigateTo('beranda')">← Beranda</button>
+
+    <div class="eyebrow">PANDUAN WARGA</div>
+    <h1>Cek kondisi air</h1>
+    <p class="subtitle">Kenali tanda yang terlihat. Hasil ini bukan pengganti uji laboratorium.</p>
+
+    <div class="form-group">
+      <label class="form-label">Bagaimana tampilan air Anda?</label>
+
+      <div class="radio-card selected" onclick="selectWaterCondition(this, 'jernih')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Jernih</div>
+          <div class="radio-desc">Tidak tampak warna atau partikel</div>
+        </div>
+      </div>
+
+      <div class="radio-card" onclick="selectWaterCondition(this, 'keruh')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Keruh atau berwarna</div>
+          <div class="radio-desc">Ada partikel, warna kuning, atau cokelat</div>
+        </div>
+      </div>
+
+      <div class="radio-card" onclick="selectWaterCondition(this, 'berbau')">
+        <div class="radio-circle"></div>
+        <div>
+          <div class="radio-title">Berbau</div>
+          <div class="radio-desc">Tercium bau yang tidak biasa</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="margin-bottom: 16px;" onclick="showWaterGuide()">Lihat panduan</button>
+
+    <div class="card" id="waterGuideBox" style="background: #f4f8f7;">
+      <div class="card-title" id="guideTitle">Air terlihat jernih</div>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;" id="guideDesc">
+        Air jernih belum tentu aman diminum. Masak air hingga mendidih dan pertimbangkan uji kualitas bila ragu.
+      </p>
+      <button class="link-action" onclick="navigateTo('kuis')">Pelajari cara uji air →</button>
+    </div>
+  </section>
+
+  <!-- 8. KUIS AIR BERSIH -->
+  <section id="kuis" class="screen">
+    <button class="back-link" onclick="navigateTo('beranda')">← Beranda</button>
+
+    <div class="eyebrow">KUIS AIR BERSIH</div>
+    <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;" id="quizStepText">Pertanyaan 1 dari 3</div>
+    <div class="quiz-progress">
+      <div class="quiz-progress-fill" id="quizProgressBar"></div>
+    </div>
+
+    <h1 id="quizQuestion" style="font-size: 24px;">Air yang terlihat jernih pasti aman diminum. Benar atau salah?</h1>
+    <p class="subtitle">Pilih satu jawaban.</p>
+
+    <div id="quizOptions">
+      <div class="radio-card" onclick="selectQuizOption(this, false)">
+        <div class="radio-circle"></div>
+        <div class="radio-title" style="margin-bottom:0;">Benar</div>
+      </div>
+      <div class="radio-card selected" onclick="selectQuizOption(this, true)">
+        <div class="radio-circle"></div>
+        <div class="radio-title" style="margin-bottom:0;">Salah</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="margin: 14px 0;" onclick="checkQuizAnswer()">Periksa jawaban</button>
+
+    <div class="card-mint" id="quizFeedback">
+      <div class="card-title" style="color: var(--primary);" id="feedbackTitle">Tepat, jawabannya salah.</div>
+      <p style="font-size: 13px; color: var(--text-main); line-height: 1.45;" id="feedbackDesc">
+        Kuman dan zat terlarut tidak selalu terlihat. Air minum tetap perlu diolah atau diuji.
+      </p>
+    </div>
+
+    <button class="btn btn-outline" onclick="nextQuizQuestion()">Pertanyaan berikutnya →</button>
+  </section>
+
+  <!-- 9. KEADAAN ANTARMUKA -->
+  <section id="keadaan-antarmuka" class="screen">
+    <div class="eyebrow">POLA ANTARMUKA</div>
+    <h1>Keadaan yang jelas</h1>
+    <p class="subtitle">Contoh umpan balik untuk proses pelaporan.</p>
+
+    <div class="card">
+      <div class="card-title">Belum ada laporan di sini</div>
+      <div class="card-sub">Coba perluas area pencarian atau buat laporan pertama di wilayah ini.</div>
+      <button class="btn btn-outline" onclick="navigateTo('lapor-1')">Buat laporan</button>
+    </div>
+
+    <div class="card" style="border-color: var(--text-main);">
+      <div class="card-title">Lokasi belum dipilih</div>
+      <div class="card-sub" style="margin-bottom: 0;">Pilih titik pada peta agar petugas dapat menemukan lokasi.</div>
+    </div>
+
+    <div class="card" style="background: #f4f8f7;">
+      <div class="card-title" style="color: var(--primary);">◦ Memuat peta...</div>
+      <div class="card-sub" style="margin-bottom: 0;">Mohon tunggu sebentar.</div>
+    </div>
+
+    <div class="card-mint">
+      <div class="card-title" style="color: var(--primary);">✓ Laporan berhasil dikirim</div>
+      <div class="card-sub" style="color: var(--text-main);">Nomor laporan: JA-250512-03. Simpan nomor ini untuk mengikuti perkembangannya.</div>
+      <button class="btn btn-outline" onclick="navigateTo('detail-laporan')">Lihat laporan</button>
+    </div>
+  </section>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<script>
+  // Koordinat default awal (sekitar Jawa Tengah) sebelum GPS aktif
+  let currentCoords = [-7.4667, 109.2833];
+  let mapBeranda, mapLapor, mapDetail;
+  let markerBeranda, markerLapor, markerDetail;
+
+  const customPin = L.divIcon({
+    className: 'custom-pin-icon',
+    iconSize: [28, 28],
+    iconAnchor: [14, 28]
+  });
+
+  // Inisialisasi Semua Peta
+  function initMaps() {
+    // 1. Peta Beranda
+    mapBeranda = L.map('mapBeranda', { zoomControl: false }).setView(currentCoords, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapBeranda);
+    markerBeranda = L.marker(currentCoords, { icon: customPin }).addTo(mapBeranda);
+
+    // 2. Peta Lapor (bisa diklik & digeser)
+    mapLapor = L.map('mapLapor', { zoomControl: false }).setView(currentCoords, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapLapor);
+    markerLapor = L.marker(currentCoords, { icon: customPin, draggable: true }).addTo(mapLapor);
+
+    // Event saat pin digeser atau peta diklik pada layar Lapor
+    markerLapor.on('dragend', function(e) {
+      const pos = e.target.getLatLng();
+      updateAllMaps(pos.lat, pos.lng);
+    });
+    mapLapor.on('click', function(e) {
+      updateAllMaps(e.latlng.lat, e.latlng.lng);
+    });
+
+    // 3. Peta Detail Laporan
+    mapDetail = L.map('mapDetail', { zoomControl: false, dragging: false }).setView(currentCoords, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapDetail);
+    markerDetail = L.marker(currentCoords, { icon: customPin }).addTo(mapDetail);
+
+    // Otomatis coba deteksi lokasi saat pertama kali dibuka
+    detectMyGPS(true);
+  }
+
+  // Update posisi pin & ambil nama alamat (Reverse Geocoding)
+  async function updateAllMaps(lat, lng) {
+    currentCoords = [lat, lng];
+
+    if (mapBeranda) {
+      mapBeranda.setView(currentCoords, 16);
+      markerBeranda.setLatLng(currentCoords);
+    }
+    if (mapLapor) {
+      mapLapor.setView(currentCoords, 16);
+      markerLapor.setLatLng(currentCoords);
+    }
+    if (mapDetail) {
+      mapDetail.setView(currentCoords, 16);
+      markerDetail.setLatLng(currentCoords);
+    }
+
+    document.getElementById('displayLokasiTitle').textContent = 'Memuat nama alamat...';
+    document.getElementById('displayLokasiSub').textContent = `Koordinat: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+      const data = await res.json();
+      const addr = data.address || {};
+
+      const jalan = addr.road || addr.neighbourhood || addr.suburb || addr.village || 'Titik Terpilih';
+      const wilayah = [addr.village || addr.suburb, addr.city || addr.town || addr.county, addr.state]
+        .filter(Boolean)
+        .join(', ');
+
+      document.getElementById('homeMapBadge').textContent = addr.village || addr.suburb || addr.county || 'Lokasi Anda';
+      document.getElementById('laporMapBadge').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      document.getElementById('homeCardSub').textContent = `${addr.village || addr.county || 'Sekitar Anda'} · sekitar 350 m`;
+
+      document.getElementById('displayLokasiTitle').textContent = jalan;
+      document.getElementById('displayLokasiSub').textContent = wilayah || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      document.getElementById('summaryLokasi').textContent = jalan;
+      document.getElementById('detailSubLokasi').textContent = `Dilaporkan 12 Mei 2025 · ${addr.village || addr.county || 'Lokasi Anda'}`;
+    } catch (err) {
+      document.getElementById('displayLokasiTitle').textContent = `Koordinat (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    }
+  }
+
+  // Deteksi GPS Perangkat
+  function detectMyGPS(silent = false) {
+    const btn = document.getElementById('btnGps');
+    if (!navigator.geolocation) {
+      if (!silent) alert('Browser Anda tidak mendukung fitur GPS.');
+      return;
+    }
+
+    if (btn) btn.textContent = 'Mendeteksi lokasi GPS...';
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        updateAllMaps(lat, lng);
+        if (btn) btn.textContent = '✓ Lokasi GPS digunakan';
+      },
+      (error) => {
+        if (btn) btn.textContent = 'Gunakan lokasi saya';
+        if (!silent) {
+          alert('Gagal mengakses lokasi. Pastikan izin lokasi (GPS) di browser diaktifkan.');
+        }
+        // Tetap tampilkan reverse geocode koordinat default
+        updateAllMaps(currentCoords[0], currentCoords[1]);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  // Pencarian Alamat Manual
+  async function searchAddress(inputId, source) {
+    const query = document.getElementById(inputId).value.trim();
+    if (!query) return;
+
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+      const results = await res.json();
+      if (results && results.length > 0) {
+        const lat = parseFloat(results[0].lat);
+        const lon = parseFloat(results[0].lon);
+        updateAllMaps(lat, lon);
+      } else {
+        alert('Lokasi tidak ditemukan. Coba masukkan nama kecamatan atau kota.');
+      }
+    } catch (e) {
+      alert('Gagal mencari alamat. Periksa koneksi internet.');
+    }
+  }
+
+  // Navigasi Halaman (Sekaligus refresh ukuran peta agar tidak abu-abu)
+  function navigateTo(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(screenId);
+    if (target) {
+      target.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      setTimeout(() => {
+        if (screenId === 'beranda' && mapBeranda) mapBeranda.invalidateSize();
+        if (screenId === 'lapor-1' && mapLapor) mapLapor.invalidateSize();
+        if (screenId === 'detail-laporan' && mapDetail) mapDetail.invalidateSize();
+      }, 150);
+    }
+  }
+
+  function toggleDrawer() {
+    document.getElementById('drawerOverlay').classList.toggle('open');
+  }
+
+  function selectProblem(el, label) {
+    el.parentElement.querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('summaryMasalah').textContent = label;
+  }
+
+  function handleFileSelect(input) {
+    if (input.files && input.files[0]) {
+      document.getElementById('btnPilihFoto').textContent = '✓ ' + input.files[0].name;
+    }
+  }
+
+  function hitungAir() {
+    const orang = parseFloat(document.getElementById('calcOrang').value) || 0;
+    const durasi = parseFloat(document.getElementById('calcDurasi').value) || 0;
+    const frek = parseFloat(document.getElementById('calcFrek').value) || 0;
+    const debit = parseFloat(document.getElementById('calcDebit').value) || 0;
+
+    const total = orang * durasi * frek * debit;
+    document.getElementById('hasilLiter').textContent = total.toLocaleString('id-ID') + ' liter / hari';
+    document.getElementById('hasilRumus').textContent =
+      `${orang} orang × ${durasi} menit × ${frek} kali × ${debit} liter. Ini perkiraan, bukan pengukuran tagihan.`;
+  }
+
+  let selectedCondition = 'jernih';
+  const waterGuides = {
+    jernih: {
+      title: 'Air terlihat jernih',
+      desc: 'Air jernih belum tentu aman diminum. Masak air hingga mendidih dan pertimbangkan uji kualitas bila ragu.'
+    },
+    keruh: {
+      title: 'Air tampak keruh atau berwarna',
+      desc: 'Endapkan air terlebih dahulu dan gunakan penyaring bersih. Hindari menggunakan air keruh langsung untuk konsumsi.'
+    },
+    berbau: {
+      title: 'Air tercium berbau',
+      desc: 'Jangan gunakan untuk minum atau memasak. Periksa sumber pipa atau laporkan kondisi ini agar segera ditangani petugas.'
+    }
+  };
+
+  function selectWaterCondition(el, condition) {
+    el.parentElement.querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedCondition = condition;
+  }
+
+  function showWaterGuide() {
+    const info = waterGuides[selectedCondition];
+    document.getElementById('guideTitle').textContent = info.title;
+    document.getElementById('guideDesc').textContent = info.desc;
+  }
+
+  const quizData = [
+    {
+      q: 'Air yang terlihat jernih pasti aman diminum. Benar atau salah?',
+      options: [
+        { text: 'Benar', correct: false },
+        { text: 'Salah', correct: true }
+      ],
+      rightTitle: 'Tepat, jawabannya salah.',
+      wrongTitle: 'Kurang tepat, jawabannya salah.',
+      explanation: 'Kuman dan zat terlarut tidak selalu terlihat. Air minum tetap perlu diolah atau diuji.'
+    },
+    {
+      q: 'Memasak air hingga mendidih membantu membunuh kuman berbahaya. Benar atau salah?',
+      options: [
+        { text: 'Benar', correct: true },
+        { text: 'Salah', correct: false }
+      ],
+      rightTitle: 'Tepat, jawabannya benar.',
+      wrongTitle: 'Kurang tepat, jawabannya benar.',
+      explanation: 'Merebus air hingga mendidih efektif membunuh bakteri, virus, dan parasit penyebab penyakit.'
+    },
+    {
+      q: 'Membuang sampah ke selokan tidak memengaruhi kualitas air lingkungan. Benar atau salah?',
+      options: [
+        { text: 'Benar', correct: false },
+        { text: 'Salah', correct: true }
+      ],
+      rightTitle: 'Tepat, jawabannya salah.',
+      wrongTitle: 'Kurang tepat, jawabannya salah.',
+      explanation: 'Sampah menyumbat aliran drainase, memicu banjir, serta mencemari sumber air di sekitar pemukiman.'
+    }
+  ];
+
+  let currentQuizIndex = 0;
+  let currentChoiceCorrect = true;
+
+  function selectQuizOption(el, isCorrect) {
+    el.parentElement.querySelectorAll('.radio-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    currentChoiceCorrect = isCorrect;
+  }
+
+  function checkQuizAnswer() {
+    const item = quizData[currentQuizIndex];
+    const feedback = document.getElementById('quizFeedback');
+    feedback.style.display = 'block';
+    document.getElementById('feedbackTitle').textContent = currentChoiceCorrect ? item.rightTitle : item.wrongTitle;
+    document.getElementById('feedbackDesc').textContent = item.explanation;
+  }
+
+  function nextQuizQuestion() {
+    currentQuizIndex = (currentQuizIndex + 1) % quizData.length;
+    const item = quizData[currentQuizIndex];
+
+    document.getElementById('quizStepText').textContent = `Pertanyaan ${currentQuizIndex + 1} dari ${quizData.length}`;
+    document.getElementById('quizProgressBar').style.width = `${((currentQuizIndex + 1) / quizData.length) * 100}%`;
+    document.getElementById('quizQuestion').textContent = item.q;
+
+    const optionsContainer = document.getElementById('quizOptions');
+    optionsContainer.innerHTML = '';
+    item.options.forEach((opt, idx) => {
+      const card = document.createElement('div');
+      card.className = 'radio-card' + (idx === 0 ? ' selected' : '');
+      if (idx === 0) currentChoiceCorrect = opt.correct;
+      card.onclick = () => selectQuizOption(card, opt.correct);
+      card.innerHTML = `<div class="radio-circle"></div><div class="radio-title" style="margin-bottom:0;">${opt.text}</div>`;
+      optionsContainer.appendChild(card);
+    });
+
+    document.getElementById('quizFeedback').style.display = 'none';
+  }
+
+  // Jalankan peta saat halaman siap
+  window.addEventListener('DOMContentLoaded', initMaps);
+</script>
+
+</body>
+</html>
